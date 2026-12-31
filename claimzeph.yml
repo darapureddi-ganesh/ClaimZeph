@@ -1,0 +1,165 @@
+kind: app
+version: 0.3.0
+dependencies: []
+app:
+  name: Claimzeph Policy Explorer
+  description: Fictional example with fixed rules
+  mode: advanced-chat
+  icon: 📄
+  icon_background: '#D5F5E0'
+  use_icon_as_answer_icon: false
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    opening_statement: Choose a sample question. Assume no prior claims for this eye this year. Do not submit personal details.
+    suggested_questions:
+    - Can I have cataract surgery now?
+    - How much could be covered?
+    - What about cosmetic surgery?
+    - What is my room rent limit?
+    file_upload:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    retriever_resource:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    text_to_speech:
+      enabled: false
+    suggested_questions_after_answer:
+      enabled: false
+  graph:
+    nodes:
+    - id: '1700000000000'
+      type: custom
+      position: &id001
+        x: 60
+        y: 180
+      positionAbsolute: *id001
+      width: 244
+      height: 100
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: start
+        title: Sample policy
+        desc: ''
+        selected: false
+        variables:
+        - variable: months
+          label: Continuous cover in months
+          type: select
+          required: true
+          options:
+          - '8'
+          - '12'
+          - '18'
+          - Unknown
+          max_length: 48
+        - variable: cost
+          label: Eligible expenses in INR for one eye
+          type: select
+          required: true
+          options:
+          - '18000'
+          - '30000'
+          - '45000'
+          max_length: 48
+    - id: '1700000000001'
+      type: custom
+      position: &id002
+        x: 400
+        y: 180
+      positionAbsolute: *id002
+      width: 244
+      height: 100
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: code
+        title: Apply sample clauses
+        desc: ''
+        selected: false
+        code_language: javascript
+        code: "function main({query, months, cost}) {\n const questions=['Can I have cataract surgery now?','How much could\
+          \ be covered?','What about cosmetic surgery?','What is my room rent limit?'];\n const current=questions.findIndex(q=>q.toLowerCase()===query.trim().toLowerCase());\n\
+          \ if(current<0)return {result:\"This fictional demo only supports these questions:\\n\\n\"+questions.join(\"\\n\\\
+          n\")};\n const m=Number(months)||0,bill=Number(cost);\n const terms=['Cataract surgery is eligible only after 12\
+          \ completed months of continuous cover.','Eligible cataract surgery expenses are limited to ₹30,000 per eye per\
+          \ policy year.','Cosmetic procedures performed solely for appearance are excluded.'];\n const money=x=>'₹'+x.toLocaleString('en-IN');\n\
+          \ const answers=[\n !m?['More information needed','Check the start date','Confirm when continuous cover began before\
+          \ assessing the waiting period.',0]:\n m<12?['Waiting period applies','Too early under this clause','At '+m+' months,\
+          \ the 12-month requirement is still '+(12-m)+' months away.',0]:\n ['Condition met','Waiting period completed','At\
+          \ '+m+' months, the timing requirement is met. The per-eye limit still applies. This alone cannot establish the\
+          \ final payout.',[0,1]],\n !m?['More information needed','Check the start date','A limit of ₹30,000 per eye applies,\
+          \ but eligibility depends on the start date.',[0,1]]:\n m<12?['Waiting period applies','No eligible amount yet','At\
+          \ '+m+' months, the waiting period prevents payment even if the bill is within the limit.',[0,1]]:\n ['Illustrative\
+          \ ceiling',money(Math.min(bill,30000))+' for one eye','The waiting period is complete. Of '+money(bill)+' in eligible\
+          \ expenses, '+money(Math.max(0,bill-30000))+' exceeds the annual cap. This example assumes the entire limit is unused.',[0,1]],\n\
+          \ ['Excluded','Appearance alone is excluded','The exclusion depends on the purpose of the procedure. It does not\
+          \ answer whether a medically necessary procedure qualifies.',2],\n ['Insufficient evidence','Room rent is unspecified','The\
+          \ sample contains no room rent clause. Check the full benefit schedule before assuming any allowance.',-1]];\n const\
+          \ [tag,title,reason,i]=answers[current];\n const ids=Array.isArray(i)?i:i<0?[]:[i];\n\n return {result:\"**\"+title+\"\
+          **\\n\\n\"+reason+\"\\n\\n\"+ids.map(x=>\"Clause \"+(x+1)+\": \"+terms[x]).join(\"\\n\\n\")+\"\\n\\nFictional example\
+          \ only.\"};\n}"
+        outputs:
+          result:
+            type: string
+            children: null
+        variables:
+        - variable: query
+          value_selector:
+          - sys
+          - query
+        - variable: months
+          value_selector:
+          - '1700000000000'
+          - months
+        - variable: cost
+          value_selector:
+          - '1700000000000'
+          - cost
+    - id: '1700000000002'
+      type: custom
+      position: &id003
+        x: 740
+        y: 180
+      positionAbsolute: *id003
+      width: 244
+      height: 100
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: answer
+        title: Explain with evidence
+        desc: ''
+        selected: false
+        answer: '{{#1700000000001.result#}}'
+        variables: []
+    edges:
+    - id: 1700000000000-source-1700000000001-target
+      source: '1700000000000'
+      target: '1700000000001'
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      data:
+        sourceType: start
+        targetType: code
+        isInIteration: false
+    - id: 1700000000001-source-1700000000002-target
+      source: '1700000000001'
+      target: '1700000000002'
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      data:
+        sourceType: code
+        targetType: answer
+        isInIteration: false
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.8

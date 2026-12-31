@@ -2,34 +2,45 @@
 <title>Claimzeph · Policy explorer</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#f6f5ef;color:#123c35;font:17px/1.5 system-ui;max-width:1130px;padding:0 5%}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:24px 0;border-bottom:1px solid #ccd5cb}strong{font-size:24px;letter-spacing:-1px}strong:before{content:"◩";margin-right:9px;color:#008361}small,label{font:600 12px/1.5 monospace;letter-spacing:1px;text-transform:uppercase}h1{font:normal clamp(38px,5vw,66px)/1.03 Georgia;letter-spacing:-2px;margin:44px 0 12px}p{margin:8px 0 22px}main{display:grid;grid-template-columns:2fr 3fr;gap:22px;margin:32px 0}section,article{padding:26px;border-radius:18px}section{background:#fff;border:1px solid #dae0d9}article{background:#103e36;color:white}button,select{font:inherit;color:inherit;background:white;border:1px solid #cddad3;border-radius:9px;padding:12px;width:100%;text-align:left;margin:6px 0;cursor:pointer}button[aria-pressed=true],button:hover{background:#dbf6d8;border-color:#29845f}select{margin-bottom:22px}article small{color:#c0ef92}h2{font:normal 34px Georgia;margin:14px 0}blockquote{margin:12px 0;padding:0 0 0 16px;border-left:3px solid #c0ef92;color:#dcf0e8}details{border-top:1px solid #548077;padding-top:14px;font-size:15px}summary{cursor:pointer}footer{font-size:13px;border:0;flex-wrap:wrap} @media(max-width:750px){main{grid-template-columns:1fr}section,article{padding:18px}header small{text-align:right}}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #cb8325}a{color:inherit}article{align-self:start}details p{font-size:15px}#bill{margin-bottom:18px}#hint{font-size:14px;margin:0 0 18px;color:#486359}section{padding:22px}header a{text-decoration:none;border-bottom:1px solid}footer{border-top:1px solid #ccd5cb}button[aria-pressed=true]{font-weight:600} @media(max-width:750px){header{flex-wrap:wrap}header a{font-size:14px}h1{margin-top:22px}main{margin-top:16px}section,article{padding:16px}button,select{padding:9px}article{scroll-margin-top:10px}}
 </style>
-<header><strong>Claimzeph</strong><small>Interactive demo · Fictional policy</small></header>
+<header><strong>Claimzeph</strong><small>Interactive demo · Fictional policy</small><a id="live" hidden rel="noopener noreferrer" target="_blank">Open Dify chat ↗</a></header>
 <h1>Is my surgery covered?</h1>
-<p>Try a cataract surgery scenario. Change the timing and see which policy terms matter.</p>
+<p>Change the timing or cost of surgery. Check each answer against the sample policy.</p>
 <main><section><label for="time">Continuous cover at surgery</label>
 <select id="time"><option value="8">8 months</option><option value="12">12 months</option><option value="18">18 months</option><option value="">Start date unknown</option></select>
-<small>Choose a question</small>
+<label for="bill">Eligible expenses for one eye</label>
+<select id="bill"><option value="18000">₹18,000</option><option value="30000">₹30,000</option><option value="45000" selected>₹45,000</option></select>
+<p id="hint">Assume no prior claims for this eye this year.</p><small>Choose a question</small>
 <div id="buttons"></div></section>
-<article aria-live="polite"><small id="tag"></small><h2 id="title"></h2><p id="reason"></p><small id="source"></small><blockquote id="quote"></blockquote><details><summary>Read the full sample policy</summary><div id="terms"></div></details></article></main>
-<footer><span>Claimzeph · Ganesh Darapureddi</span><span>Fixed rules · No uploads or live AI · Educational example</span></footer>
+<article tabindex="-1" aria-live="polite"><small id="tag"></small><h2 id="title"></h2><p id="reason"></p><small id="source"></small><blockquote id="quote"></blockquote><details><summary>Read the full sample policy</summary><div id="terms"></div></details></article></main>
+<footer><span>Claimzeph · Ganesh Darapureddi</span><span>Sample rules · No uploads · No live AI in this explorer</span><a href="https://github.com/darapureddi-ganesh/ClaimZeph">View on GitHub ↗</a></footer>
 <script>
 const $=id=>document.getElementById(id);
 const terms=['Cataract surgery is eligible only after 12 completed months of continuous cover.','Eligible cataract surgery expenses are limited to ₹30,000 per eye per policy year.','Cosmetic procedures performed solely for appearance are excluded.'];
+const difyUrl = "";
+if(/^https:\/\//.test(difyUrl)){$('live').href=difyUrl;$('live').hidden=false}
 let current=0;
 function draw(){
  const m=Number($('time').value);
+ const bill=Number($('bill').value);
+ const money=x=>'₹'+x.toLocaleString('en-IN');
  const answers=[
  !m?['More information needed','Check the start date','Confirm when continuous cover began before assessing the waiting period.',0]:
  m<12?['Waiting period applies','Too early under this clause','At '+m+' months, the 12-month requirement is still '+(12-m)+' months away.',0]:
- ['Condition met','Waiting period completed','At '+m+' months, the timing requirement is met. The per-eye limit still applies. This alone cannot establish the final payout.',0],
- ['Benefit limit','Up to ₹30,000 per eye','This is the annual ceiling for each eye. It applies only to eligible expenses after the waiting period.',1],
+ ['Condition met','Waiting period completed','At '+m+' months, the timing requirement is met. The per-eye limit still applies. This alone cannot establish the final payout.',[0,1]],
+ !m?['More information needed','Check the start date','A limit of ₹30,000 per eye applies, but eligibility depends on the start date.',[0,1]]:
+ m<12?['Waiting period applies','No eligible amount yet','At '+m+' months, the waiting period prevents payment even if the bill is within the limit.',[0,1]]:
+ ['Illustrative ceiling',money(Math.min(bill,30000))+' for one eye','The waiting period is complete. Of '+money(bill)+' in eligible expenses, '+money(Math.max(0,bill-30000))+' exceeds the annual cap. This example assumes the entire limit is unused.',[0,1]],
  ['Excluded','Appearance alone is excluded','The exclusion depends on the purpose of the procedure. It does not answer whether a medically necessary procedure qualifies.',2],
  ['Insufficient evidence','Room rent is unspecified','The sample contains no room rent clause. Check the full benefit schedule before assuming any allowance.',-1]];
  const [tag,title,reason,i]=answers[current];
- for(const [k,v] of Object.entries({tag,title,reason,source:i<0?'No supporting clause found':'Sample policy · Clause '+(i+1),quote:terms[i]||''}))$(k).textContent=v;
+ const ids=Array.isArray(i)?i:i<0?[]:[i];
+ for(const [k,v] of Object.entries({tag,title,reason,source:ids.length?'Sample policy · '+(ids.length>1?'Clauses ':'Clause ')+ids.map(x=>x+1).join(' & '):'No supporting clause found',quote:ids.map(x=>terms[x]).join(' ')}))$(k).textContent=v;
  document.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===current));
 }
 terms.forEach((t,i)=>{const p=document.createElement('p');p.textContent=(i+1)+'. '+t;$('terms').append(p)});
-['Can I have cataract surgery now?','How much could be covered?','What about cosmetic surgery?','What is my room rent limit?'].forEach((q,i)=>{const b=document.createElement('button');b.textContent=q;b.onclick=()=>{current=i;draw()};$('buttons').append(b)});
-$('time').onchange=draw;draw()
+const questions=['Can I have cataract surgery now?','How much could be covered?','What about cosmetic surgery?','What is my room rent limit?'];
+questions.forEach((q,i)=>{const b=document.createElement('button');b.textContent=q;b.onclick=()=>{current=i;draw();if(matchMedia('(max-width:750px)').matches)document.querySelector('article').focus()};$('buttons').append(b)});
+$('bill').onchange=$('time').onchange=draw;draw()
 </script></html>
